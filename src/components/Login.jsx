@@ -1,85 +1,103 @@
 import React, { useState } from "react";
-import { Lock } from "lucide-react";
+import axios from "axios";
+import { Key, Loader2, AlertCircle } from "lucide-react";
 
-// ⚠️ PASTE YOUR GOOGLE SCRIPT WEB APP URL HERE
-const API_URL =
-  "https://script.google.com/macros/s/AKfycbz6-2UHXpQYQGAPG_ft4xHcu4m-T4HrelZzA5dfwM_kIjx5NKa_prlVPT0Dy1A61zQb/exec";
-
-const Login = ({ onLogin }) => {
-  const [key, setKey] = useState("");
-  const [loading, setLoading] = useState(false);
+// Receives apiUrl from App.jsx
+const Login = ({ onLogin, apiUrl }) => {
+  const [authKey, setAuthKey] = useState("");
   const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError("");
+    setIsLoading(true);
 
     try {
-      // 1. CALL THE GOOGLE SCRIPT
-      // We send op='login' and the key entered by the user
-      const response = await fetch(
-        `${API_URL}?op=login&key=${encodeURIComponent(key)}`
-      );
+      // 1. Call Google Script: ?op=login&key=...
+      const response = await axios.get(`${apiUrl}?op=login&key=${authKey}`);
 
-      if (!response.ok) {
-        throw new Error("Network response was not ok");
-      }
-
-      const data = await response.json();
-
-      // 2. CHECK RESPONSE FROM GOOGLE SHEET
-      if (data.user && data.user.valid) {
-        // Login Successful - Pass the user object from Sheets to the App
-        onLogin(data.user);
+      if (response.data && response.data.success) {
+        // SUCCESS: Sheet found the key in Col B
+        const user = {
+          name: response.data.name, // Name from Col A
+          role: "Admin",
+          auth_key: authKey,
+        };
+        onLogin(user);
       } else {
-        // Login Failed (Key not found in Sheet)
-        setError("Invalid Access Key");
+        // FAILURE: Sheet returned success: false
+        setError("Access Denied: Key not found in auth_db.");
       }
     } catch (err) {
       console.error("Login Error:", err);
-      setError("Connection Failed. Check Internet or API URL.");
+      setError("Connection Error. Check internet or API deployment.");
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#020014] flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-midnight/50 border border-gold/20 p-8 rounded-2xl backdrop-blur-xl shadow-[0_0_50px_rgba(212,175,55,0.1)]">
+    <div className="min-h-screen bg-[#020014] flex items-center justify-center relative overflow-hidden">
+      {/* Glow Effect */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gold/5 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div className="w-full max-w-md bg-midnight border border-white/10 p-8 rounded-2xl shadow-2xl relative z-10">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-serif text-white font-bold tracking-wider mb-2">
+          <h1 className="text-4xl font-serif font-bold text-gold tracking-wider mb-2">
             CINESONIC
           </h1>
-          <p className="text-gold text-xs uppercase tracking-[0.3em]">
-            Production Portal
+          <p className="text-gray-400 text-xs uppercase tracking-widest">
+            Production Studio Portal
           </p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-6">
-          <div className="relative">
-            <Lock className="absolute left-3 top-3 w-4 h-4 text-gold/50" />
-            <input
-              type="password"
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-              className="w-full bg-black/40 border border-white/10 rounded-lg py-2.5 pl-10 text-white focus:border-gold outline-none transition font-mono"
-              placeholder="ENTER ACCESS KEY"
-            />
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-2">
+            <label className="text-[10px] text-gray-500 uppercase tracking-widest font-bold ml-1">
+              Authorization Key
+            </label>
+            <div className="relative">
+              <Key className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gold/50" />
+              <input
+                type="password"
+                value={authKey}
+                onChange={(e) => {
+                  setAuthKey(e.target.value);
+                  setError("");
+                }}
+                disabled={isLoading}
+                className="w-full bg-black/40 border border-white/10 rounded-lg py-3 pl-12 pr-4 text-white text-sm focus:border-gold focus:ring-1 focus:ring-gold outline-none transition disabled:opacity-50"
+                placeholder="Enter Access Code..."
+                autoFocus
+              />
+            </div>
           </div>
 
           {error && (
-            <div className="text-red-400 text-xs text-center">{error}</div>
+            <div className="flex items-center gap-2 text-red-400 text-xs bg-red-500/10 p-3 rounded border border-red-500/20">
+              <AlertCircle className="w-4 h-4" /> {error}
+            </div>
           )}
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full bg-gold hover:bg-white text-midnight font-bold py-3 rounded uppercase tracking-widest text-sm transition-all disabled:opacity-50"
+            disabled={isLoading}
+            className="w-full bg-gradient-to-r from-gold to-yellow-600 hover:to-white text-midnight font-bold py-4 rounded-lg uppercase tracking-widest text-xs transition transform hover:scale-[1.02] shadow-glow flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
           >
-            {loading ? "Authenticating..." : "Enter Studio"}
+            {isLoading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" /> Verifying...
+              </>
+            ) : (
+              "Enter Studio"
+            )}
           </button>
         </form>
+
+        <div className="mt-6 text-center text-[10px] text-gray-600">
+          Restricted Access • Authorized Personnel Only
+        </div>
       </div>
     </div>
   );

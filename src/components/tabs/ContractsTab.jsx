@@ -1,13 +1,40 @@
 import React from "react";
 import { FileSignature, CheckCircle, Lock, Edit2 } from "lucide-react";
 
-const ContractsTab = ({
-  selectedProject,
-  updateField,
-  jsonData,
-  updateContract,
-  projectRoles,
-}) => {
+const ContractsTab = ({ project, roles = [], updateField }) => {
+  // 🛡️ SAFETY GUARD
+  if (!project)
+    return <div className="p-8 text-gray-500 italic">Loading Contracts...</div>;
+
+  // --- LOCAL HELPERS ---
+
+  // 1. Parse the JSON safely
+  const getContractStatus = () => {
+    try {
+      const val = project["Contract Data"];
+      return typeof val === "object" ? val : JSON.parse(val || "{}");
+    } catch (e) {
+      return {};
+    }
+  };
+
+  const contractStatus = getContractStatus();
+
+  // 2. Local Update Wrapper
+  const updateContract = (key, value) => {
+    const currentContracts = getContractStatus();
+    const newContracts = { ...currentContracts, [key]: value };
+
+    // Update the JSON object in the main project
+    updateField("Contract Data", newContracts);
+
+    // If unchecking a role boolean (unlocking), clear the text field too?
+    // (Optional: usually better to keep the name so they don't have to retype it)
+    if (value === false && !key.includes("step")) {
+      // updateField(key, ""); // Uncomment if you want to wipe the name on unlock
+    }
+  };
+
   return (
     <div className="space-y-8 animate-fade-in pb-20">
       <header>
@@ -16,7 +43,7 @@ const ContractsTab = ({
           Assignments
         </h3>
         <p className="text-gray-400 text-xs mt-1">
-          Assign names and emails below.
+          Assign names and emails below. Lock them to confirm participation.
         </p>
       </header>
 
@@ -32,7 +59,7 @@ const ContractsTab = ({
             { label: "Engineer", key: "Engineer" },
             { label: "Proofer", key: "Proofer" },
           ].map((field) => {
-            const isAccepted = jsonData[field.key] === true;
+            const isAccepted = contractStatus[field.key] === true;
             const emailKey = field.key + " Email";
 
             return (
@@ -44,15 +71,17 @@ const ContractsTab = ({
                   {field.label}
                 </label>
                 <div className="space-y-2 mb-3">
+                  {/* Name Input */}
                   <input
                     type="text"
-                    className="w-full bg-black/40 border border-white/20 rounded px-3 py-2 text-sm text-white focus:border-gold outline-none"
+                    className="w-full bg-black/40 border border-white/20 rounded px-3 py-2 text-sm text-white focus:border-gold outline-none disabled:opacity-50"
                     placeholder={`Assign Name...`}
-                    value={selectedProject[field.key] || ""}
+                    value={project[field.key] || ""}
                     onChange={(e) => updateField(field.key, e.target.value)}
                     disabled={isAccepted}
                   />
-                  {/* EMAIL INPUT */}
+
+                  {/* Email Input */}
                   <div className="relative">
                     <input
                       type="email"
@@ -61,8 +90,8 @@ const ContractsTab = ({
                           ? "text-gray-500 border-white/5"
                           : "text-blue-300 border-white/10"
                       }`}
-                      placeholder={`Email for ${field.label}...`}
-                      value={selectedProject[emailKey] || ""}
+                      placeholder={`Email Address for ${field.label}...`}
+                      value={project[emailKey] || ""}
                       onChange={(e) => updateField(emailKey, e.target.value)}
                       disabled={isAccepted}
                     />
@@ -75,6 +104,8 @@ const ContractsTab = ({
                     </div>
                   </div>
                 </div>
+
+                {/* Actions */}
                 <div className="flex gap-2">
                   <button
                     onClick={() => updateContract(field.key, true)}
@@ -101,17 +132,28 @@ const ContractsTab = ({
           })}
         </div>
 
-        {/* 2. TALENT CONTRACTS */}
+        {/* 2. TALENT CONFIRMATION */}
         <div className="space-y-4">
           <h4 className="text-gold text-xs font-bold uppercase tracking-widest border-b border-white/10 pb-2">
             Talent Contracts
           </h4>
+
+          {roles.length === 0 && (
+            <div className="text-gray-500 italic text-xs">
+              No roles found. Check Casting tab.
+            </div>
+          )}
+
           {["Talent A", "Talent B", "Talent C", "Talent D"].map((key, i) => {
-            if (i >= projectRoles.length) return null;
-            const roleName = projectRoles[i]["Character Name"];
-            const actorName = selectedProject[key];
+            // Stop if we have more slots than roles
+            if (i >= roles.length) return null;
+
+            const roleName = roles[i]
+              ? roles[i]["Character Name"]
+              : `Role ${i + 1}`;
+            const actorName = project[key];
             const emailKey = key + " Email";
-            const isAccepted = jsonData[key] === true;
+            const isAccepted = contractStatus[key] === true;
 
             return (
               <div
@@ -130,6 +172,8 @@ const ContractsTab = ({
                     >
                       {actorName || "Unassigned"}
                     </div>
+
+                    {/* Email Input (Only show if actor assigned) */}
                     {actorName && (
                       <div className="relative mt-2">
                         <input
@@ -140,7 +184,7 @@ const ContractsTab = ({
                               : "text-blue-300 border-white/10"
                           }`}
                           placeholder="Actor Email..."
-                          value={selectedProject[emailKey] || ""}
+                          value={project[emailKey] || ""}
                           onChange={(e) =>
                             updateField(emailKey, e.target.value)
                           }

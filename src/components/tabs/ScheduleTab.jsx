@@ -1,8 +1,23 @@
 import React from "react";
 import { Calendar, CheckCircle, XCircle } from "lucide-react";
-import { checkSchedule } from "../../utils/scheduler";
 
-const ScheduleTab = ({ selectedProject, roles, roster, dateOptions }) => {
+const ScheduleTab = ({ project, roles = [], roster = [], checkSchedule }) => {
+  // 🛡️ SAFETY GUARD 1: If data is missing, wait.
+  if (!project)
+    return (
+      <div className="p-8 text-gray-500 italic">
+        Loading Project Schedule...
+      </div>
+    );
+
+  // 🛡️ SAFETY GUARD 2: Ensure checkSchedule exists
+  const safeCheckSchedule = (name, start, end, rosterData) => {
+    if (checkSchedule) {
+      return checkSchedule(name, start, end, rosterData);
+    }
+    return { status: "UNKNOWN", message: "Scheduler utility missing" };
+  };
+
   const PROJECT_DURATION_DAYS = 5;
 
   const formatDate = (dateStr) => {
@@ -11,9 +26,12 @@ const ScheduleTab = ({ selectedProject, roles, roster, dateOptions }) => {
     return isNaN(d) ? dateStr : d.toLocaleDateString();
   };
 
-  const projectRoles = roles.filter(
-    (r) => String(r["Project ID"]) === String(selectedProject["Project ID"])
-  );
+  // Prepare Date Options from the project object
+  const dateOptions = [
+    { label: "Option 1", date: project["Start Date 1"] },
+    { label: "Option 2", date: project["Start Date 2"] },
+    { label: "Option 3", date: project["Start Date 3"] },
+  ].filter((opt) => opt.date); // Only show options that actually exist
 
   return (
     <div className="space-y-8 animate-fade-in pb-20">
@@ -29,10 +47,16 @@ const ScheduleTab = ({ selectedProject, roles, roster, dateOptions }) => {
         </div>
       </header>
 
+      {dateOptions.length === 0 && (
+        <div className="bg-white/5 border border-white/10 p-8 rounded text-center text-gray-500 italic">
+          No start dates have been set for this project yet.
+        </div>
+      )}
+
       <div className="space-y-6">
         {dateOptions.map((opt, optIdx) => {
-          if (!opt.date) return null;
           const startDate = opt.date;
+          // Calculate end date based on duration
           const endDate = new Date(
             new Date(startDate).getTime() + PROJECT_DURATION_DAYS * 86400000
           ).toISOString();
@@ -42,6 +66,7 @@ const ScheduleTab = ({ selectedProject, roles, roster, dateOptions }) => {
               key={optIdx}
               className="bg-[#0A0A1F] border border-white/10 rounded-xl overflow-hidden shadow-lg"
             >
+              {/* DATE HEADER */}
               <div className="p-4 bg-white/5 border-b border-white/10 flex justify-between items-center">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-gold/20 flex items-center justify-center text-gold font-bold text-sm">
@@ -49,7 +74,7 @@ const ScheduleTab = ({ selectedProject, roles, roster, dateOptions }) => {
                   </div>
                   <div>
                     <div className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">
-                      Start Date Option {optIdx + 1}
+                      {opt.label}
                     </div>
                     <div className="text-xl font-serif font-bold text-white">
                       {formatDate(opt.date)}
@@ -57,6 +82,8 @@ const ScheduleTab = ({ selectedProject, roles, roster, dateOptions }) => {
                   </div>
                 </div>
               </div>
+
+              {/* SCHEDULE MATRIX */}
               <div className="divide-y divide-white/5">
                 <div className="grid grid-cols-12 gap-4 p-3 bg-black/20 text-[9px] text-gray-500 uppercase tracking-widest font-bold">
                   <div className="col-span-3">Role</div>
@@ -64,29 +91,38 @@ const ScheduleTab = ({ selectedProject, roles, roster, dateOptions }) => {
                   <div className="col-span-1"></div>
                   <div className="col-span-4">Backup Selection</div>
                 </div>
-                {projectRoles.map((role, rIdx) => {
-                  const primaryKey = [
+
+                {roles.map((role, rIdx) => {
+                  // Safely access dynamic keys
+                  const pKeys = [
                     "Talent A",
                     "Talent B",
                     "Talent C",
                     "Talent D",
-                  ][rIdx];
-                  const backupKey = [
+                  ];
+                  const bKeys = [
                     "Backup A",
                     "Backup B",
                     "Backup C",
                     "Backup D",
-                  ][rIdx];
-                  const primaryName = selectedProject[primaryKey];
-                  const backupName = selectedProject[backupKey];
+                  ];
 
-                  const pSched = checkSchedule(
+                  // Stop if we have more roles than keys (edge case)
+                  if (rIdx >= pKeys.length) return null;
+
+                  const primaryKey = pKeys[rIdx];
+                  const backupKey = bKeys[rIdx];
+
+                  const primaryName = project[primaryKey];
+                  const backupName = project[backupKey];
+
+                  const pSched = safeCheckSchedule(
                     primaryName,
                     startDate,
                     endDate,
                     roster
                   );
-                  const bSched = checkSchedule(
+                  const bSched = safeCheckSchedule(
                     backupName,
                     startDate,
                     endDate,
@@ -98,6 +134,7 @@ const ScheduleTab = ({ selectedProject, roles, roster, dateOptions }) => {
                       key={rIdx}
                       className="grid grid-cols-12 gap-4 p-4 items-center hover:bg-white/5 transition"
                     >
+                      {/* ROLE INFO */}
                       <div className="col-span-3">
                         <div className="font-bold text-white text-sm">
                           {role["Character Name"]}
@@ -107,7 +144,7 @@ const ScheduleTab = ({ selectedProject, roles, roster, dateOptions }) => {
                         </div>
                       </div>
 
-                      {/* PRIMARY */}
+                      {/* PRIMARY CHECK */}
                       <div className="col-span-4">
                         {primaryName ? (
                           <div
@@ -144,11 +181,12 @@ const ScheduleTab = ({ selectedProject, roles, roster, dateOptions }) => {
                         )}
                       </div>
 
+                      {/* ARROW */}
                       <div className="col-span-1 flex justify-center opacity-20">
                         →
                       </div>
 
-                      {/* BACKUP */}
+                      {/* BACKUP CHECK */}
                       <div className="col-span-4">
                         {backupName ? (
                           <div

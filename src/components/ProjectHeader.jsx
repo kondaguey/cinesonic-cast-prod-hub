@@ -1,29 +1,18 @@
 import React from "react";
-import {
-  Save,
-  ChevronDown,
-  Users,
-  Calendar,
-  FileSignature,
-  Clapperboard,
-} from "lucide-react";
-
-const META_STATUSES = [
-  "NEW",
-  "NEGOTIATING",
-  "CASTING",
-  "IN PRODUCTION",
-  "COMPLETE",
-];
+import { Save, ChevronDown } from "lucide-react";
 
 const ProjectHeader = ({
-  selectedProject,
-  updateField,
+  project,
   saveProject,
   saving,
   activeTab,
   setActiveTab,
+  updateField,
+  metaStatuses,
+  tabs, // Array of tab objects {id, label, icon}
 }) => {
+  if (!project) return null;
+
   const formatDate = (dateStr) => {
     if (!dateStr) return "TBD";
     const d = new Date(dateStr);
@@ -32,25 +21,26 @@ const ProjectHeader = ({
 
   return (
     <header className="mb-8 border-b border-white/10 pb-6">
+      {/* 1. TOP ROW: Title & Save */}
       <div className="flex justify-between items-start mb-6">
         <div>
           <span className="text-gold text-xs font-bold uppercase tracking-widest mb-2 block">
             Active Production
           </span>
 
+          {/* Title & Status Dropdown */}
           <div className="flex items-center gap-4 mb-2">
             <h2 className="text-3xl font-serif font-bold text-white">
-              {selectedProject["Title"]}
+              {project["Title"]}
             </h2>
 
-            {/* MANUAL META STATUS DROPDOWN */}
             <div className="relative group">
               <select
-                value={selectedProject["Status"] || "NEW"}
+                value={project["Status"] || "NEW"}
                 onChange={(e) => updateField("Status", e.target.value)}
                 className="appearance-none bg-white/10 hover:bg-white/20 border border-white/20 rounded-full pl-4 pr-8 py-1 text-[10px] font-bold uppercase tracking-widest text-gold cursor-pointer outline-none focus:border-gold transition"
               >
-                {META_STATUSES.map((s) => (
+                {metaStatuses.map((s) => (
                   <option key={s} value={s}>
                     {s}
                   </option>
@@ -61,10 +51,10 @@ const ProjectHeader = ({
           </div>
 
           <div className="text-xs text-gray-400 flex gap-4">
-            <span>ID: {selectedProject["Project ID"]}</span>
+            <span>ID: {project["Project ID"]}</span>
           </div>
 
-          {/* DATE OPTIONS (READ ONLY) */}
+          {/* Read-only Dates */}
           <div className="flex gap-4 mt-4 bg-white/5 p-3 rounded-lg border border-white/10 w-fit">
             {[1, 2, 3].map((num) => (
               <div
@@ -75,13 +65,14 @@ const ProjectHeader = ({
                   Start Option {num}
                 </label>
                 <div className="text-xs font-mono text-gold">
-                  {formatDate(selectedProject[`Start Date ${num}`])}
+                  {formatDate(project[`Start Date ${num}`])}
                 </div>
               </div>
             ))}
           </div>
         </div>
 
+        {/* Save Button */}
         <button
           onClick={saveProject}
           disabled={saving}
@@ -92,26 +83,24 @@ const ProjectHeader = ({
         </button>
       </div>
 
-      {/* TABS NAVIGATION */}
+      {/* 2. TAB NAVIGATION */}
       <div className="flex gap-8">
-        {[
-          { id: "casting", label: "Casting", icon: Users },
-          { id: "crew", label: "Schedule", icon: Calendar },
-          { id: "contracts", label: "Contracts & Crew", icon: FileSignature },
-          { id: "production", label: "Production Hub", icon: Clapperboard },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`pb-3 text-sm font-bold uppercase tracking-wider border-b-2 transition flex items-center gap-2 ${
-              activeTab === tab.id
-                ? "border-gold text-gold"
-                : "border-transparent text-gray-500 hover:text-gray-300"
-            }`}
-          >
-            <tab.icon className="w-4 h-4" /> {tab.label}
-          </button>
-        ))}
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`pb-3 text-sm font-bold uppercase tracking-wider border-b-2 transition flex items-center gap-2 ${
+                activeTab === tab.id
+                  ? "border-gold text-gold"
+                  : "border-transparent text-gray-500 hover:text-gray-300"
+              }`}
+            >
+              <Icon className="w-4 h-4" /> {tab.label}
+            </button>
+          );
+        })}
       </div>
     </header>
   );
