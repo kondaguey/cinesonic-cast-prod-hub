@@ -1,10 +1,54 @@
-@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lato:wght@300;400;700&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* --- COLOR VARIABLES --- */
+:root {
+  /* ☀️ LIGHT MODE (We will fix this later, focusing on Dark first) */
+  --bg-main: #f8fafc;
+  --bg-panel: #ffffff;
+  --text-primary: #0f0265;
+  --text-secondary: #475569;
+  --border-color: #e2e8f0;
+  --accent-gold: #0f0265;
+}
+
+.dark {
+  /* 🌙 DARK MODE (The "Royal" Look) */
+
+  /* 1. The Gradient You Liked */
+  --bg-main: linear-gradient(135deg, #1e1b4b 0%, #020014 100%);
+
+  /* 2. Panels: Slightly transparent blue to let gradient show */
+  --bg-panel: rgba(15, 2, 101, 0.5);
+
+  /* 3. TEXT: RESTORED TO GOLD */
+  --text-primary: #e5c047; /* All main text is Gold */
+  --text-secondary: #e5c558; /* Subtext is Lighter Gold */
+
+  /* 4. BORDERS: RESTORED TO GOLD */
+  --border-color: rgba(229, 192, 71, 0.3); /* Gold with transparency */
+
+  --accent-gold: #e5c047;
+}
+
+/* --- GLOBAL STYLES --- */
 body {
-  background-color: #020014;
-  color: white;
+  background: var(--bg-main);
+  background-attachment: fixed;
+  color: var(--text-primary); /* This forces Gold text everywhere */
+  font-family: "Lato", sans-serif;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* Custom Scrollbar (Gold) */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--accent-gold);
+  border-radius: 4px;
 }

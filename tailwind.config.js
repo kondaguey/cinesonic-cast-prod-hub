@@ -1,14 +1,18 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  darkMode: "class",
   theme: {
     extend: {
       colors: {
-        midnight: "#0f0265ff",
-        gold: "#e5c047ff",
-        "gold-light": "#E5C558",
-        "deep-space": "#070233ff",
-        glass: "rgba(17, 6, 89, 0.7)",
+        // Mapped to CSS Variables
+        midnight: "var(--bg-panel)",
+        "deep-space": "transparent",
+        gold: "var(--accent-gold)",
+
+        // These control the text/borders globally
+        "text-main": "var(--text-primary)",
+        "border-main": "var(--border-color)",
       },
       fontFamily: {
         serif: ["Cinzel", "serif"],
